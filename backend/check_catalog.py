@@ -30,6 +30,8 @@ if __name__ == "__main__":
     except HTTPException as e:
         raise SystemExit(e.detail)
     except APIError as e:
+        if e.code == "PGRST201":
+            raise SystemExit(f"Ambiguous relationship (PGRST201): {e.message} {e.hint or ''}")
         raise SystemExit(
             f"Supabase Data API error ({e.code}). Check project, server key, permissions and schema."
         )

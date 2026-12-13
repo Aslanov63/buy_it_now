@@ -1,4 +1,3 @@
-import os
 import requests
 
 # Ссылка на твой локальный сервер + название эндпоинта
@@ -29,7 +28,7 @@ data = {
     "body_type": "universal",
     "age": 14,
     "gears": 7,
-    "access_code": os.environ["ML_ACCESS_CODE"]
+    "access_code": "AlishkaAI123!"
 }
 
 # Отправляем POST-запрос на локальный порт
