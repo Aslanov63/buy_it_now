@@ -1,0 +1,185 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { api, useMarket } from "../../market";
+import "./CreateListingPage.css";
+import Auth from "../AuthPage/AuthPage";
+const labels = {
+  brand_name: "Make",
+  model_name: "Model",
+  base_type: "Body type",
+  production_year: "Year",
+  mileage: "Mileage (km)",
+  engine_volume: "Engine (L)",
+  number_of_gears: "Gears",
+  listing_price_eur: "Price (EUR)",
+  city: "City",
+  phone: "Phone",
+};
+export default function Create() {
+  const { id } = useParams(),
+    go = useNavigate(),
+    { user, options, refresh } = useMarket();
+  const [old, set] = useState(null),
+    [files, select] = useState([]),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [preview, display] = useState([]);
+  useEffect(() => {
+    if (user && id)
+      api("mine")
+        .then((rows) => {
+          const c = rows.find((x) => x.listing_id === +id);
+          if (c) set(c);
+          else fail("Listing unavailable");
+        })
+        .catch((e) => fail(e.message));
+  }, [id, user]);
+  useEffect(() => {
+    const urls = files.map((f) => URL.createObjectURL(f));
+    display(urls);
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, [files]);
+  if (!user) return <Auth />;
+  if (id && !old) return <main>{error || "Loading…"}</main>;
+  async function submit(e) {
+    e.preventDefault();
+    wait(true);
+    const form = new FormData(e.target),
+      body = new FormData();
+    body.append(
+      "payload",
+      JSON.stringify({
+        ...Object.fromEntries(form),
+        equipment: form.getAll("equipment"),
+      }),
+    );
+    files.forEach((f) => body.append("photos", f));
+    try {
+      const key = await api(
+        id ? "listings/" + id : "listings",
+        id ? "PUT" : "POST",
+        body,
+      );
+      await refresh();
+      go("/cars/" + key);
+    } catch (e) {
+      fail(e.message);
+      wait(false);
+    }
+  }
+  return (
+    <main>
+      <h2>{id ? "Edit listing" : "Sell a car"}</h2>
+      <form onSubmit={submit} className="editor panel">
+        <h3>Vehicle details</h3>
+        <div className="fields">
+          {Object.entries({
+            ...options.fields,
+            listing_price_eur: { type: "number", minimum: 0.01 },
+            city: {},
+            phone: {},
+          })
+            .filter(([k]) => k !== "equipment")
+            .map(([k, v]) => (
+              <label key={k}>
+                {labels[k] || v.title}
+                {v.enum ? (
+                  <select name={k} required defaultValue={old?.[k] || ""}>
+                    <option value="">Choose…</option>
+                    {v.enum.map((o) => (
+                      <option key={o} value={o}>
+                        {o.replaceAll("_", " ")}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    name={k}
+                    required
+                    defaultValue={old?.[k]}
+                    type={
+                      ["number", "integer"].includes(v.type) ? "number" : "text"
+                    }
+                    min={v.minimum}
+                    max={v.maximum}
+                    maxLength={v.maxLength}
+                    step={v.type === "number" ? "0.01" : undefined}
+                    placeholder={k === "phone" ? "+371 00000000" : ""}
+                  />
+                )}
+              </label>
+            ))}
+        </div>
+        <h3>Equipment</h3>
+        <div className="checks">
+          {options.features.map((k) => (
+            <label key={k}>
+              <input
+                type="checkbox"
+                name="equipment"
+                value={k}
+                defaultChecked={old?.equipment.includes(k)}
+              />
+              {k.replaceAll("_", " ")}
+            </label>
+          ))}
+        </div>
+        <h3>Description</h3>
+        <textarea
+          required
+          name="description"
+          rows={5}
+          maxLength={2000}
+          defaultValue={old?.description}
+        />
+        <h3>Photos</h3>
+        <p>
+          1–15 images, up to 10 MB each. Select a preview to make it the cover.
+          {id && " New photos replace all previous photos."}
+        </p>
+        <input
+          aria-label="Photos"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          onChange={(e) => {
+            const a = [...files, ...e.target.files];
+            e.target.value = "";
+            if (a.length > 15 || a.some((f) => f.size > 10485760))
+              return fail("Too many photos or file too large");
+            fail("");
+            select(a);
+          }}
+        />
+        <div className="previews">
+          {(preview.length ? preview : old?.images || []).map((src, i) => (
+            <div key={src}>
+              <button
+                type="button"
+                disabled={!files.length}
+                onClick={() =>
+                  select([files[i], ...files.filter((_, j) => j !== i)])
+                }
+              >
+                <img src={src} alt={i ? "Photo" : "Cover"} />
+              </button>
+              {files.length > 0 && (
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => select(files.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy}>
+          {busy ? "Saving…" : id ? "Save changes" : "Publish listing"}
+        </button>
+      </form>
+    </main>
+  );
+}

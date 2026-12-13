@@ -1,0 +1,11 @@
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+.actions button {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0 10px;
+}

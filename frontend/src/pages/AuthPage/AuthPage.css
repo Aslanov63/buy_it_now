@@ -1,0 +1,9 @@
+.auth {
+  display: grid;
+  gap: 20px;
+  max-width: 440px;
+  margin: 4vh auto;
+}
+.auth h2 {
+  margin: 0;
+}

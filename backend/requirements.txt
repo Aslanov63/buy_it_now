@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+psycopg[binary]
+python-multipart
+python-dotenv
+email-validator
+pillow
+httpx
+argon2-cffi
+requests

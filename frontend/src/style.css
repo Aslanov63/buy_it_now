@@ -1,0 +1,163 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  --red: #e42630;
+  --line: #e4e5e8;
+  color: #161719;
+  background: white;
+  font:
+    16px Arial,
+    sans-serif;
+}
+main,
+nav,
+footer {
+  width: min(92%, 1240px);
+  margin: auto;
+}
+main {
+  padding-top: 30px;
+  min-height: 74vh;
+  overflow-wrap: anywhere;
+}
+footer {
+  margin-top: 60px;
+  border-top: 1px solid var(--line);
+  padding: 30px 0;
+  color: #62656a;
+  font-size: 13px;
+}
+a,
+button,
+.btn,
+small {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+a,
+button,
+.btn {
+  text-decoration: none;
+  color: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+button,
+.btn {
+  border: none;
+  background: var(--red);
+  color: white;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 0 22px;
+  min-height: 48px;
+}
+button:hover,
+.btn:hover {
+  filter: brightness(0.91);
+}
+button:disabled {
+  opacity: 0.6;
+}
+.plain {
+  background: white;
+  color: inherit;
+}
+a:not(.btn):hover,
+[role="alert"] {
+  color: var(--red);
+}
+h2 {
+  font-size: clamp(28px, 3vw, 40px);
+  letter-spacing: -1.6px;
+  margin: 25px 0;
+}
+h3 {
+  margin-top: 32px;
+  font-size: 22px;
+  letter-spacing: -0.7px;
+}
+label {
+  font-weight: bold;
+  font-size: 14px;
+  display: grid;
+  gap: 9px;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 13px;
+  border: 1px solid #d9dade;
+  border-radius: 8px;
+  min-width: 0;
+  background: white;
+  color: #232428;
+  accent-color: var(--red);
+}
+select {
+  cursor: pointer;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid #fc858a;
+}
+.grid,
+.fields,
+.checks,
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.panel {
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 30px 0 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.heading h2 {
+  margin: 0;
+}
+.heading a {
+  color: var(--red);
+}
+@media (max-width: 940px) {
+  .grid,
+  .fields,
+  .checks,
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  main {
+    padding-top: 15px;
+  }
+  .grid,
+  .fields {
+    grid-template-columns: 100%;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .checks {
+    gap: 12px;
+  }
+  button,
+  .btn {
+    padding: 0 14px;
+  }
+}

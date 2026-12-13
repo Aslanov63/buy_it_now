@@ -1,0 +1,2 @@
+https://github.com/bedimcode/responsive-car-website/tree/main/assets/img (featured and popular)
+https://github.com/Om861/Car-Rental-GreatStack/blob/HEAD/client/src/assets/banner_car_image.png (hero)
