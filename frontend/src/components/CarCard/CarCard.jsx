@@ -1,11 +1,13 @@
+import CarPhoto from "../CarPhoto/CarPhoto";
 import React from "react";
-import { Link } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
 import { useMarket } from "../../market";
 import "./CarCard.css";
 import { Heart, MapPin, Fuel, Gauge, CalendarDays } from "lucide-react";
 export default function Card({ car: c }) {
   const { price, saved, favorite } = useMarket(),
     id = c.listing_id;
+  const location = useLocation();
   return (
     <article>
       <button
@@ -16,13 +18,14 @@ export default function Card({ car: c }) {
       >
         <Heart size={19} />
       </button>
-      <Link to={"/cars/" + id}>
+      <Link
+        state={{
+          catalog: location.pathname === "/cars" ? location.search : "",
+        }}
+        to={"/cars/" + id}
+      >
         <div className="photo">
-          {c.thumbnail ? (
-            <img src={c.thumbnail} alt={c.model_name} />
-          ) : (
-            "No photo"
-          )}
+          <CarPhoto car={c} src={c.thumbnail} />
         </div>
         <section>
           <strong>

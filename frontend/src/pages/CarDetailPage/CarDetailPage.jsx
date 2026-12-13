@@ -1,9 +1,11 @@
+import CarPhoto from "../../components/CarPhoto/CarPhoto";
 import React, { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { api, useMarket } from "../../market";
 import "./CarDetailPage.css";
 import { Heart, Phone } from "lucide-react";
 export default function Detail() {
+  const { state } = useLocation();
   const { id } = useParams(),
     { price, favorite, saved } = useMarket(),
     [c, set] = useState(),
@@ -20,19 +22,21 @@ export default function Detail() {
     diff = Math.round(100 * (c.listing_price_eur / p - 1));
   return (
     <main>
-      <Link to="/cars">← Browse cars</Link>
+      <Link to={"/cars" + (state?.catalog || "")}>← Browse cars</Link>
       <h2>
         {c.brand_name} {c.model_name}
       </h2>
       <div className="detail">
         <div>
-          {c.images.length > 0 && (
-            <img className="large" src={c.images[index]} alt={c.model_name} />
-          )}
+          <CarPhoto large car={c} src={c.images[index]} />
           <div className="thumbs">
             {c.images.map((src, i) => (
               <button key={src} onClick={() => pick(i)}>
-                <img src={src} alt={"Photo " + (i + 1)} />
+                <img
+                  src={src}
+                  onError={(e) => (e.currentTarget.parentElement.hidden = true)}
+                  alt={"Photo " + (i + 1)}
+                />
               </button>
             ))}
           </div>

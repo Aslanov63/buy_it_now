@@ -1,0 +1,104 @@
+.backTo {
+  color: #646870;
+  font-size: 14px;
+  gap: 6px;
+  margin-top: 8px;
+}
+.selectedMake {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.selectedMake img {
+  width: 60px;
+  height: 52px;
+  object-fit: contain;
+}
+.listingFilters {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 6px 24px #17213908;
+}
+.criteria {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 22px 16px;
+}
+.criteria label,
+.picker {
+  font-size: 13px;
+  min-width: 0;
+}
+.criteria select,
+.criteria input,
+.modelTrigger {
+  font-size: 15px;
+  height: 46px;
+  color: #26282d;
+  padding: 0 12px;
+  width: 100%;
+}
+.filterBottom,
+.tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filterBottom {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.tags {
+  flex: 1;
+}
+.tags button {
+  min-height: 32px;
+  font-size: 14px;
+  color: #bc1721;
+  background: #fff0f1;
+  padding: 0 12px;
+  border-radius: 30px;
+}
+@media (max-width: 940px) {
+  .criteria {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 660px) {
+  .listingFilters {
+    padding: 16px;
+  }
+  .criteria {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
+  }
+  .tags {
+    flex-basis: 100%;
+  }
+  .filterBottom {
+    justify-content: space-between;
+  }
+  .filterBottom > button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .criteria select,
+  .criteria input,
+  .modelTrigger {
+    font-size: 14px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 660px) {
+  .criteria:has(.picker) label:has(input[placeholder="Up to"]) {
+    grid-row: 3;
+    grid-column: 2;
+  }
+  .criteria:not(:has(.picker)) label:has(input[placeholder="Up to"]) {
+    grid-row: auto;
+    grid-column: span 2;
+  }
+}

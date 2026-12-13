@@ -78,3 +78,13 @@ article small {
   padding-top: 15px;
   justify-content: space-between;
 }
+.catalog article {
+  box-shadow: 0 3px 14px #15181b07;
+  transition: box-shadow 0.2s;
+}
+.catalog article:hover {
+  box-shadow: 0 7px 22px #15181b17;
+}
+.catalog .bottom b {
+  color: var(--red);
+}

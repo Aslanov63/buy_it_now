@@ -9,3 +9,24 @@
   font-size: 13px;
   padding: 0 10px;
 }
+.catalog > h2 {
+  font-size: clamp(34px, 4vw, 48px);
+  letter-spacing: -2px;
+  margin: 12px 0 20px;
+}
+.catalog #results {
+  scroll-margin: 20px;
+}
+.catalog #results b {
+  font-size: 23px;
+  letter-spacing: -0.8px;
+}
+.catalog #results select {
+  font-size: 14px;
+  padding: 10px;
+}
+.loadCars {
+  display: flex;
+  margin: 32px auto;
+  background: #191a1e;
+}
