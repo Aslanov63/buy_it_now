@@ -9,13 +9,33 @@ export default function Detail() {
   const { id } = useParams(),
     { price, favorite, saved } = useMarket(),
     [c, set] = useState(),
+    [estimating, setEstimating] = useState(false),
     [index, pick] = useState(0),
     [phone, show] = useState(""),
     [error, fail] = useState("");
   useEffect(() => {
+    let active = true;
+    set(null);
+    show("");
+    pick(0);
+    fail("");
     api("cars/" + id)
-      .then(set)
-      .catch((e) => fail(e.message));
+      .then(async (car) => {
+        if (!active) return;
+        set(car);
+        setEstimating(!car.predicted_price_eur);
+        if (car.predicted_price_eur) return;
+        try {
+          const estimate = await api("cars/" + id + "/valuation", "POST");
+          if (active) set({ ...car, ...estimate });
+        } catch {
+          // Keep the listing usable when the prediction service is offline.
+        } finally {
+          if (active) setEstimating(false);
+        }
+      })
+      .catch((e) => { if (active) fail(e.message); });
+    return () => { active = false; };
   }, [id]);
   if (!c) return <main>{error || "Loading…"}</main>;
   const p = c.predicted_price_eur,
@@ -59,7 +79,7 @@ export default function Detail() {
                 </p>
               </>
             ) : (
-              "Market valuation unavailable"
+              estimating ? "Calculating market estimate…" : "Market valuation unavailable"
             )}
           </div>
           <p>

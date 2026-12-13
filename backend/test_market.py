@@ -99,6 +99,7 @@ class Marketplace(unittest.TestCase):
         def second(req):
             self.assertEqual(req.url.params["listing_id"], "lt.2")
             self.assertNotIn("phone", req.url.params["select"])
+            self.assertIn("users!listings_user_id_fkey!inner(name)", req.url.params["select"])
             return [dict(ROW, listing_id=1)]
 
         self.step(
@@ -284,3 +285,16 @@ class Marketplace(unittest.TestCase):
                 12345,
             )
             self.assertEqual(post.call_args.kwargs["json"]["body_type"], "universal")
+
+    def test_imported_valuation(self):
+        self.step("listings", [ROW])
+        with patch("app.services.listing_service.predict", return_value=12500) as model:
+            result = self.client.post("/api/cars/2/valuation")
+            self.assertEqual(result.json()["predicted_price_eur"], 12500)
+            self.assertEqual(model.call_args.args[0].equipment, ["abs"])
+
+    def test_saved_valuation(self):
+        self.step("listings", [dict(ROW, predicted_price_eur=9000)])
+        with patch("app.services.listing_service.predict") as model:
+            self.assertEqual(self.client.post("/api/cars/2/valuation").json()["predicted_price_eur"], 9000)
+            model.assert_not_called()

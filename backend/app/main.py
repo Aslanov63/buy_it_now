@@ -1,3 +1,4 @@
+from fastapi.middleware.gzip import GZipMiddleware
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,6 +9,7 @@ from storage3.exceptions import StorageApiError
 from .routers import car_router, listing_router, user_router
 
 app = FastAPI(title="Buy It Now")
+app.add_middleware(GZipMiddleware, minimum_size=1500, compresslevel=4)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],

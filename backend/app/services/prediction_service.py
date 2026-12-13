@@ -1,3 +1,4 @@
+import logging
 import math
 import os
 
@@ -7,6 +8,7 @@ import httpx
 def predict(d):
     url = os.getenv("PREDICT_URL") or os.getenv("ML_URL")
     if not url or not os.getenv("ML_ACCESS_CODE"):
+        logging.warning("Prediction disabled: check PREDICT_URL and ML_ACCESS_CODE")
         return None
     from datetime import date
 
@@ -37,5 +39,11 @@ def predict(d):
         price = float(result[os.getenv("ML_PRICE_FIELD", "predicted_price")])
         if math.isfinite(price) and 0.01 <= price <= 999999999:
             return round(price, 2)
-    except (httpx.HTTPError, ValueError, TypeError, KeyError):
+        logging.warning("Prediction is outside the supported price range.")
+    except httpx.HTTPStatusError as exc:
+        logging.warning("Prediction server returned HTTP %s", exc.response.status_code)
+    except httpx.RequestError:
+        logging.warning("Cannot reach prediction server. Check PREDICT_URL and start the ML API.")
+    except (ValueError, TypeError, KeyError):
+        logging.warning("Invalid prediction response. Check ML_PRICE_FIELD.")
         return None

@@ -18,7 +18,7 @@ import "./style.css";
 
 function App() {
   const [user, setUser] = useState(null),
-    [cars, setCars] = useState([]),
+    [cars, setCars] = useState(null),
     [options, setOptions] = useState(),
     [saved, setSaved] = useState([]),
     [currency, setCurrency] = useState("EUR"),
@@ -33,18 +33,25 @@ function App() {
     async function init() {
       if (localStorage.token)
         try {
-          setUser(await api("me"));
-          setSaved(await api("favorites"));
+          const [profile, favorites] = await Promise.all([api("me"), api("favorites")]);
+          setUser(profile);
+          setSaved(favorites);
         } catch (e) {
           if (e.status !== 401) throw e;
           delete localStorage.token;
           setUser(null);
         }
-      await refresh();
-      setOptions(await api("cars/options"));
+
     }
-    init().catch((e) => setError(e.message));
+    Promise.all([init(), api("cars/options")])
+      .then(([, data]) => setOptions(data))
+      .catch((e) => setError(e.message));
   }, []);
+  const needsCars = ["/", "/cars", "/favorites"].includes(loc.pathname.replace(/\/$/, "") || "/");
+  useEffect(() => {
+    if (needsCars && cars === null)
+      refresh().catch((e) => setError(e.message));
+  }, [needsCars, cars]);
   async function favorite(id) {
     if (!user) return go("/auth");
     try {
@@ -59,14 +66,14 @@ function App() {
       currency,
       maximumFractionDigits: 0,
     }).format(n * options.rates[currency]);
-  if (!options) return <main>{error || "Loading cars…"}</main>;
+  if (!options || (needsCars && cars === null)) return <main>{error || "Loading cars…"}</main>;
   return (
     <Market.Provider
       value={{
         user,
         setUser,
         refresh,
-        cars,
+        cars: cars ?? [],
         saved,
         setSaved,
         favorite,

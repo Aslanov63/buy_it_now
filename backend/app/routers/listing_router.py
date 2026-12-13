@@ -64,3 +64,8 @@ def sold(id: int, login=Depends(current), s=Depends(db)):
 @router.delete("/listings/{id}")
 def delete(id: int, login=Depends(current), s=Depends(db)):
     service.delete_listing(s, service.get_listing(s, id, login["user_id"]))
+
+
+@router.post("/cars/{id}/valuation")
+def valuation(id: int, s=Depends(db)):
+    return {"predicted_price_eur": service.valuation(s, id)}

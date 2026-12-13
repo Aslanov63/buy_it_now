@@ -53,7 +53,7 @@ def pages(query, key):
     # Keyset pagination also handles projects with a reduced Max Rows setting.
     last = None
     while True:
-        page = query(last).order(key, desc=True).limit(500).execute().data
+        page = query(last).order(key, desc=True).limit(1000).execute().data
         if not page:
             return
         yield from page

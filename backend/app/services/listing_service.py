@@ -209,3 +209,22 @@ def sold(s, uid, id):
         .execute()
         .data
     )
+
+
+def valuation(s, id):
+    from ..schemas.car_schema import CarInput
+    from pydantic import ValidationError
+
+    row = required(first(
+        s.table("listings")
+        .select("predicted_price_eur,cars!listings_car_id_fkey!inner(*,car_specs!car_specs_car_id_fkey(*))")
+        .eq("listing_id", id)
+        .in_("listing_status", ["active", "sold"])
+    ))
+    if row["predicted_price_eur"]:
+        return row["predicted_price_eur"]
+    try:
+        car = CarInput.model_validate(serialize_car(row["cars"]))
+    except ValidationError:
+        return None
+    return predict(car)
