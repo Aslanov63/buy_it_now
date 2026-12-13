@@ -14,13 +14,15 @@ BuyItNow is a university project for buying and selling cars in Latvia. When the
 
 Use Python 3.12 and Node.js 24 with npm. Open two terminals in the repository root and keep both running.
 
+Copy `backend/.env.example` to `backend/.env`. Set `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for the same project. Keep the secret on the server. Enable the Supabase Data API for the eight tables below and use a public `car-images` bucket with writes restricted to the backend. Protect all tables from direct anonymous access, especially users and sessions. The app uses its own accounts in Supabase Postgres.
+
 ### Terminal 1 — FastAPI
 
 #### Windows (PowerShell)
 
 ```powershell
 cd backend
-py -3.12 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.lock
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8015
 ```
@@ -42,9 +44,9 @@ npm ci
 npm run dev -- --port 5173
 ```
 
-Open [BuyItNow](http://localhost:5173) or [the API docs](http://localhost:8015/docs). The first local run creates an empty SQLite database. Choose **Sign in → Sign up** to create an account, then **Sell a car** to publish your first listing.
+Open [BuyItNow](http://localhost:5173) or [the API docs](http://localhost:8015/docs). Choose **Sign in → Sign up** to create an account, then **Sell a car** to publish your first listing.
 
-Leave `backend/.env` absent for local use. Supabase and the external pricing service are optional.
+Run `python check_catalog.py` from `backend` with the virtual environment active to check the connection and count active listings. Only the external pricing service is optional.
 
 ## Database diagram
 

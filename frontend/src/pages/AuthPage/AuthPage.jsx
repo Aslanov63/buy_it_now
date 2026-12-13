@@ -5,7 +5,7 @@ import "./AuthPage.css";
 export default function Auth() {
   const [signUp, set] = useState(false),
     [error, fail] = useState(""),
-    { setUser, setSaved, options, user } = useMarket(),
+    { setUser, setSaved, user } = useMarket(),
     go = useNavigate();
   async function submit(e) {
     e.preventDefault();
@@ -59,9 +59,6 @@ export default function Auth() {
         >
           {signUp ? "Already registered? Sign in" : "New here? Sign up"}
         </button>
-        {options.demo && (
-          <small>Demo · demo@example.com / Marketplace123</small>
-        )}
       </form>
     </main>
   );

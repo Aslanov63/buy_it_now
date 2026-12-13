@@ -35,7 +35,8 @@ function App() {
         try {
           setUser(await api("me"));
           setSaved(await api("favorites"));
-        } catch {
+        } catch (e) {
+          if (e.status !== 401) throw e;
           delete localStorage.token;
           setUser(null);
         }
@@ -90,10 +91,7 @@ function App() {
         <Route path="/auth" element={<Auth />} />
         <Route path="*" element={<main>Page not found</main>} />
       </Routes>
-      <footer>
-        Buy It Now • Latvia{" "}
-        {options.demo && " / Demo listings, valuations and exchange rates"}
-      </footer>
+      <footer>Buy It Now • Latvia </footer>
     </Market.Provider>
   );
 }

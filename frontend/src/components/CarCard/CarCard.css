@@ -19,10 +19,6 @@ article a {
   object-fit: cover;
   transition: transform 0.3s;
 }
-.photo img[src^="/demo"] {
-  object-fit: contain;
-  padding: 32px 24px 16px;
-}
 article:hover .photo img {
   transform: scale(1.025);
 }

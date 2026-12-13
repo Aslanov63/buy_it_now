@@ -1,6 +1,6 @@
 fastapi
 uvicorn
-psycopg[binary]
+supabase>=2.24,<3
 python-multipart
 python-dotenv
 email-validator

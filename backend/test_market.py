@@ -1,80 +1,276 @@
-"""Run from backend with python -m unittest. Uses a disposable database."""
+"""Exercise FastAPI and the Supabase SDK with offline HTTP responses."""
 
-import os, tempfile, unittest, io, json
+import io
+import json
+import os
+import unittest
 from unittest.mock import patch
-from PIL import Image
+
+import httpx
 from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.database import db
+from app.main import app
+from app.services.user_service import hasher
+
+CAR = dict(
+    brand_name="BMW",
+    model_name="320",
+    production_year=2020,
+    mileage=10000,
+    engine_volume=2,
+    number_of_gears=7,
+    base_color="Red",
+    drivetrain="rwd",
+    transmission="automatic",
+    fuel_type="diesel",
+    base_type="wagon",
+    status="used",
+)
+SESSION = dict(
+    session_id=3,
+    user_id=4,
+    users=dict(name="Alex", email="alex@example.com", is_active=True),
+)
+ROW = dict(
+    listing_id=2,
+    user_id=4,
+    listing_price_eur=10000,
+    predicted_price_eur=None,
+    views_count=1,
+    listing_status="active",
+    city="Riga",
+    description="Test",
+    users=dict(name="Alex"),
+    cars=dict(**CAR, car_specs=dict(abs=True)),
+    listing_images=[],
+)
 
 
 class Marketplace(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        tmp = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(tmp.cleanup)
-        env = patch.dict(
-            os.environ,
-            DATABASE_URL=f"sqlite:///{tmp.name}/test.db",
-            UPLOAD_DIR=f"{tmp.name}/uploads",
-            ML_URL="",
-            PREDICT_URL="",
-            SUPABASE_KEY="",
-            SUPABASE_SECRET_KEY="",
-            SUPABASE_SERVICE_ROLE_KEY="",
-            SUPABASE_URL="",
-            SEED_DEMO="1",
-            ML_ACCESS_CODE="",
+    def setUp(self):
+        db.cache_clear()
+        self.addCleanup(db.cache_clear)
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                SUPABASE_URL="https://test.supabase.co",
+                SUPABASE_SECRET_KEY="sb_secret_test",
+                ML_ACCESS_CODE="",
+            )
         )
-        env.start()
-        cls.addClassCleanup(env.stop)
-        from app.main import app
+        self.client = self.enterContext(TestClient(app))
+        self.client.headers["Authorization"] = "Bearer test"
+        self.steps = []
+        self.enterContext(
+            patch.object(
+                httpx.HTTPTransport, "handle_request", side_effect=self.respond
+            )
+        )
 
-        cls.client = cls.enterClassContext(TestClient(app))
+    def respond(self, request):
+        method, suffix, data, status = self.steps.pop(0)
+        self.assertEqual(request.method, method)
+        self.assertIn(suffix, request.url.path)
+        self.assertEqual(request.headers["apikey"], "sb_secret_test")
+        self.assertNotIn("authorization", request.headers)
+        if callable(data):
+            data = data(request)
+        return httpx.Response(status, json=data, request=request)
 
-    def test_storage_headers(self):
-        from app.services.image_service import storage_headers
+    def tearDown(self):
+        self.assertFalse(self.steps)
 
+    def step(self, table, data, method="GET", status=200):
+        self.steps.append((method, "/" + table, data, status))
+
+    def test_configuration(self):
+        with patch.dict(os.environ, SUPABASE_SECRET_KEY=""):
+            self.assertEqual(self.client.get("/api/cars").status_code, 503)
+        self.step(
+            "listings",
+            dict(message="denied", code="42501", details="", hint=""),
+            status=403,
+        )
+        self.assertEqual(self.client.get("/api/cars").status_code, 502)
+
+    def test_catalog(self):
+        def second(req):
+            self.assertEqual(req.url.params["listing_id"], "lt.2")
+            self.assertNotIn("phone", req.url.params["select"])
+            return [dict(ROW, listing_id=1)]
+
+        self.step(
+            "listings",
+            [
+                dict(
+                    ROW,
+                    listing_images=[
+                        dict(
+                            storage_path="2/a.webp",
+                            thumbnail_path="2/t.webp",
+                            position=0,
+                            is_main=True,
+                        )
+                    ],
+                )
+            ],
+        )
+        self.step("listings", second)
+        self.step("listings", [])
+        cars = self.client.get("/api/cars").json()
+        self.assertEqual(len(cars), 2)
+        self.assertEqual(cars[1]["equipment"], ["abs"])
+        self.assertTrue(cars[0]["thumbnail"].endswith("/car-images/2/t.webp"))
+        self.step("currency_rate", [])
         self.assertEqual(
-            storage_headers("sb_secret_example"), {"apikey": "sb_secret_example"}
+            self.client.get("/api/cars/options").json()["rates"], {"EUR": 1}
         )
-        self.assertEqual(storage_headers("legacy")["Authorization"], "Bearer legacy")
 
-    def test_auth_and_permissions(self):
-        c = self.client
-        credentials = {
-            "email": "test@example.com",
+    def test_session(self):
+        payload = {
+            "email": "alex@example.com",
             "password": "testing-password",
-            "name": "Tester",
+            "name": "Alex",
         }
-        u = c.post("/api/signup", json=credentials)
-        self.assertEqual(u.status_code, 200)
-        auth = {"Authorization": "Bearer " + u.json()["token"]}
-        self.assertEqual(c.post("/api/signup", json=credentials).status_code, 409)
-        self.assertEqual(c.delete("/api/listings/1", headers=auth).status_code, 404)
-        self.assertEqual(c.post("/api/listings/1/sold", headers=auth).status_code, 404)
-        self.assertEqual(
-            c.get("/api/me", headers=auth).json()["email"], credentials["email"]
+        user = dict(
+            user_id=4,
+            name="Alex",
+            is_active=True,
+            password_hash=hasher.hash(payload["password"]),
         )
-        c.post("/api/signout", headers=auth)
-        self.assertEqual(c.get("/api/me", headers=auth).status_code, 401)
+        self.step("users", [])
+        self.step("users", [user], "POST")
+        self.step("user_sessions", [{}], "POST")
+        self.assertIn("token", self.client.post("/api/signup", json=payload).json())
+        self.step("users", [user])
+        self.assertEqual(self.client.post("/api/signup", json=payload).status_code, 409)
+        self.step("users", [user])
+        self.step("user_sessions", [{}], "POST")
+        self.assertIn("token", self.client.post("/api/signin", json=payload).json())
+        self.step("user_sessions", [SESSION])
+        self.assertEqual(self.client.get("/api/me").json()["id"], 4)
+        self.step("user_sessions", [SESSION])
+        self.step("user_sessions", [], "DELETE")
+        self.client.post("/api/signout").raise_for_status()
+        self.step("user_sessions", [])
+        self.assertEqual(self.client.get("/api/me").status_code, 401)
 
-    def test_photos_and_prediction(self):
-        c = self.client
-        token = c.post(
-            "/api/signin",
-            json={"email": "demo@example.com", "password": "Marketplace123"},
-        ).json()["token"]
-        auth = {"Authorization": "Bearer " + token}
-        listings = c.get("/api/cars").json()
-        self.assertEqual(len(listings), 10)
-        data = {**listings[0], "phone": "+37100000000", "base_type": "wagon"}
-        self.assertIsNone(
-            c.post("/api/cars/predict-price", json=data, headers=auth).json()[
-                "predicted_price_eur"
-            ]
+    def test_permissions(self):
+        self.step("user_sessions", [SESSION])
+
+        def check(req):
+            self.assertEqual(req.url.params["user_id"], "eq.4")
+            return []
+
+        self.step("listings", check)
+        self.assertEqual(self.client.delete("/api/listings/1").status_code, 404)
+
+    def test_publish(self):
+        payload = dict(
+            **CAR,
+            city="Riga",
+            listing_price_eur=12500,
+            phone="+37100000000",
+            description="Test",
         )
+        buf = io.BytesIO()
+        Image.new("RGB", (10, 10)).save(buf, "PNG")
+        self.step("user_sessions", [SESSION])
+        self.step("cars", [{"car_id": 7}], "POST")
+        self.step("car_specs", [{}], "POST")
+        self.step("listings", [ROW], "POST")
+        self.step("object/car-images/2/full/", {"Key": "full"}, "POST")
+        self.step("object/car-images/2/thumbnails/", {"Key": "thumb"}, "POST")
+        self.step("listing_images", [{}], "POST")
+        self.step("listings", [ROW], "PATCH")
+        response = self.client.post(
+            "/api/listings",
+            data={"payload": json.dumps(payload)},
+            files={"photos": ("x.png", buf.getvalue(), "image/png")},
+        )
+        self.assertEqual(response.json(), 2)
+
+    def test_edit_and_sold(self):
+        payload = dict(
+            **CAR,
+            city="Riga",
+            listing_price_eur=12500,
+            phone="+37100000000",
+            description="Test",
+        )
+        self.step("user_sessions", [SESSION])
+        self.step("listings", [dict(ROW, car_id=7)])
+        self.step("cars", [{"car_id": 8}], "POST")
+        self.step("car_specs", [{}], "POST")
+        self.step("listings", [ROW], "PATCH")
+        self.step("listings", [])
+        self.step("car_specs", [], "DELETE")
+        self.step("cars", [], "DELETE")
+        self.assertEqual(
+            self.client.put(
+                "/api/listings/2", data={"payload": json.dumps(payload)}
+            ).json(),
+            2,
+        )
+        self.step("user_sessions", [SESSION])
+        self.step("listings", [ROW], "PATCH")
+        self.client.post("/api/listings/2/sold").raise_for_status()
+
+    def test_favorite_and_detail(self):
+        self.step("user_sessions", [SESSION])
+        self.step("listings", [ROW])
+        self.step("favorites", [], "DELETE")
+        self.step("favorites", [{}], "POST")
+        self.step("favorites", [{"listing_id": 2}])
+        self.step("favorites", [])
+        self.assertEqual(self.client.post("/api/favorites/2").json(), [2])
+        self.step("listings", [ROW])
+        self.step("listings", [ROW], "PATCH")
+        self.assertEqual(self.client.get("/api/cars/2").json()["views_count"], 2)
+
+    def test_upload_cleanup(self):
+        payload = dict(
+            **CAR,
+            city="Riga",
+            listing_price_eur=12500,
+            phone="+37100000000",
+            description="Test",
+        )
+        buf = io.BytesIO()
+        Image.new("RGB", (10, 10)).save(buf, "PNG")
+        self.step("user_sessions", [SESSION])
+        self.step("cars", [{"car_id": 7}], "POST")
+        self.step("car_specs", [{}], "POST")
+        self.step("listings", [ROW], "POST")
+        self.step("object/car-images/2/full/", {"Key": "full"}, "POST")
+        self.step(
+            "object/car-images/2/thumbnails/",
+            dict(message="denied", statusCode=403, error="unauthorized"),
+            "POST",
+            403,
+        )
+        self.step("listings", [], "DELETE")
+        self.step("object/car-images", [], "DELETE")
+        self.step("listings", [])
+        self.step("car_specs", [], "DELETE")
+        self.step("cars", [], "DELETE")
+        response = self.client.post(
+            "/api/listings",
+            data={"payload": json.dumps(payload)},
+            files={"photos": ("x.png", buf.getvalue(), "image/png")},
+        )
+        self.assertEqual(response.status_code, 502)
+
+    def test_prediction(self):
+        self.step("user_sessions", [SESSION])
         with (
             patch.dict(
-                os.environ, ML_URL="http://localhost/predict", ML_ACCESS_CODE="test"
+                os.environ,
+                PREDICT_URL="http://localhost/predict",
+                ML_ACCESS_CODE="test",
+                ML_PRICE_FIELD="predicted_price",
             ),
             patch("app.services.prediction_service.httpx.post") as post,
         ):
@@ -82,31 +278,9 @@ class Marketplace(unittest.TestCase):
                 "predicted_price": 12345
             }
             self.assertEqual(
-                c.post("/api/cars/predict-price", json=data, headers=auth).json()[
+                self.client.post("/api/cars/predict-price", json=CAR).json()[
                     "predicted_price_eur"
                 ],
                 12345,
             )
             self.assertEqual(post.call_args.kwargs["json"]["body_type"], "universal")
-
-        def publish(raw):
-            return c.post(
-                "/api/listings",
-                headers=auth,
-                data={"payload": json.dumps(data)},
-                files={"photos": ("car.png", raw, "image/png")},
-            )
-
-        self.assertEqual(publish(b"invalid").status_code, 422)
-        buf = io.BytesIO()
-        Image.new("RGB", (10, 10)).save(buf, "PNG")
-        key = publish(buf.getvalue()).json()
-        item = c.get(f"/api/cars/{key}").json()
-        self.assertEqual(item["views_count"], 1)
-        self.assertNotIn("phone", item)
-        self.assertEqual(c.get(item["thumbnail"]).headers["content-type"], "image/webp")
-        self.assertEqual(
-            c.delete(f"/api/listings/{key}", headers=auth).status_code, 200
-        )
-        self.assertEqual(c.get(item["thumbnail"]).status_code, 404)
-        self.assertEqual(len(c.get("/api/cars").json()), 10)

@@ -1,28 +1,13 @@
-import os
-from contextlib import asynccontextmanager
-
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
+from postgrest.exceptions import APIError
+from storage3.exceptions import StorageApiError
 
-from .database import demo, init_local, local, storage_key
 from .routers import car_router, listing_router, user_router
-from .seed import seed
-from .services.image_service import root
 
-
-@asynccontextmanager
-async def lifespan(app):
-    if local:
-        init_local()
-        if demo:
-            seed()
-    elif not storage_key or not os.getenv("SUPABASE_URL", "").startswith("https://"):
-        raise RuntimeError("Configure Supabase Storage in backend/.env")
-    yield
-
-
-app = FastAPI(lifespan=lifespan, title="Buy It Now")
+app = FastAPI(title="Buy It Now")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -31,6 +16,30 @@ app.add_middleware(
 )
 for module in (car_router, user_router, listing_router):
     app.include_router(module.router, prefix="/api")
-if local:
-    app.mount("/uploads", StaticFiles(directory=root))
-    app.mount("/demo", StaticFiles(directory="demo"))
+
+
+@app.exception_handler(APIError)
+async def data_error(request, exc):
+    if exc.code == "23505":
+        return JSONResponse({"detail": "This record already exists."}, 409)
+    code = str(exc.code or "")
+    message = "Check the Supabase secret key and Data API permissions."
+    if code.startswith(("42P01", "42703", "PGRST2")):
+        message = "Check the Supabase tables, columns and relationships."
+    elif code.startswith("23"):
+        return JSONResponse({"detail": "Supabase rejected the submitted data."}, 422)
+    return JSONResponse({"detail": f"Supabase Data API error ({code}). {message}"}, 502)
+
+
+@app.exception_handler(StorageApiError)
+async def storage_error(request, exc):
+    return JSONResponse(
+        {"detail": "Check access to the Supabase car-images bucket."}, 502
+    )
+
+
+@app.exception_handler(httpx.HTTPError)
+async def network_error(request, exc):
+    return JSONResponse(
+        {"detail": "Cannot reach Supabase. Check the project URL and network."}, 503
+    )

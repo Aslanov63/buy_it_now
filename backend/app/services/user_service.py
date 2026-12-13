@@ -6,24 +6,31 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, Header, HTTPException
 
-from ..database import db
-from ..models import user_model as sql
+from ..database import db, first
+from ..models import user_model as fields
 
 hasher = PasswordHasher()
 
 
 def get_user(s, email):
-    return s.one(sql.GET_USER, (email.lower(),))
+    return first(s.table("users").select(fields.USER_FIELDS).eq("email", email.lower()))
 
 
 def create_user(s, data):
-    u = s.one(
-        sql.CREATE_USER,
-        (data.name.strip(), data.email.lower(), hasher.hash(data.password)),
-    )
-    if not u:
+    if get_user(s, data.email):
         raise HTTPException(409, "Email already registered")
-    return u
+    return (
+        s.table("users")
+        .insert(
+            dict(
+                name=data.name.strip(),
+                email=data.email.lower(),
+                password_hash=hasher.hash(data.password),
+            )
+        )
+        .execute()
+        .data[0]
+    )
 
 
 def verify(s, data):
@@ -43,19 +50,25 @@ def digest(value):
 
 def login(s, u):
     token = secrets.token_urlsafe(32)
-    s.execute(
-        sql.CREATE_SESSION,
-        (u["user_id"], digest(token), datetime.now(timezone.utc) + timedelta(days=7)),
-    )
-    s.commit()
+    s.table("user_sessions").insert(
+        dict(
+            user_id=u["user_id"],
+            token_hash=digest(token),
+            expires_at=(datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
+        )
+    ).execute()
     return dict(token=token, name=u["name"], id=u["user_id"])
 
 
 def current(s=Depends(db), authorization: str = Header("")):
-    row = s.one(
-        sql.GET_SESSION,
-        (digest(authorization.removeprefix("Bearer ")), datetime.now(timezone.utc)),
-    )
-    if not row:
-        raise HTTPException(401, "Sign in to continue")
-    return row
+    if authorization.startswith("Bearer "):
+        row = first(
+            s.table("user_sessions")
+            .select(fields.SESSION_FIELDS)
+            .eq("token_hash", digest(authorization[7:]))
+            .is_("revoked_at", "null")
+            .gt("expires_at", datetime.now(timezone.utc).isoformat())
+        )
+        if row and row["users"]["is_active"]:
+            return {**row, **row["users"]}
+    raise HTTPException(401, "Sign in to continue")

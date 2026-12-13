@@ -48,12 +48,7 @@ export default function Detail() {
           <div className="valuation">
             {p ? (
               <>
-                <b>
-                  {c.images[0]?.startsWith("/demo/")
-                    ? "Sample valuation"
-                    : "Market estimate"}{" "}
-                  · {price(p)}
-                </b>
+                <b>Market estimate · {price(p)}</b>
                 <p>
                   {Math.abs(diff) <= 10
                     ? "Fair price"

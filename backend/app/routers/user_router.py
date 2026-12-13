@@ -24,5 +24,4 @@ def signin(data: Credentials, s=Depends(db)):
 
 @router.post("/signout")
 def logout(session=Depends(current), s=Depends(db)):
-    s.execute("DELETE FROM user_sessions WHERE session_id=?", (session["session_id"],))
-    s.commit()
+    s.table("user_sessions").delete().eq("session_id", session["session_id"]).execute()

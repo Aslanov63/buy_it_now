@@ -12,11 +12,13 @@ export async function api(path, method = "GET", body) {
   const r = await fetch("/api/" + path, { method, headers, body });
   if (!r.ok) {
     const detail = (await r.json().catch(() => ({}))).detail;
-    throw Error(
+    const error = Error(
       Array.isArray(detail)
         ? detail[0].msg
         : detail || "Request failed. Please try again.",
     );
+    error.status = r.status;
+    throw error;
   }
   return r.json();
 }
