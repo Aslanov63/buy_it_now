@@ -31,17 +31,16 @@ function App() {
   }, [loc.pathname]);
   useEffect(() => {
     async function init() {
-      if (localStorage.token)
-        try {
-          const [profile, favorites] = await Promise.all([api("me"), api("favorites")]);
-          setUser(profile);
-          setSaved(favorites);
-        } catch (e) {
-          if (e.status !== 401) throw e;
-          delete localStorage.token;
-          setUser(null);
-        }
-
+      localStorage.removeItem("token");
+      try {
+        const profile = await api("me");
+        const favorites = await api("favorites");
+        setUser(profile);
+        setSaved(favorites);
+      } catch (e) {
+        if (e.status !== 401) throw e;
+        setUser(null);
+      }
     }
     Promise.all([init(), api("cars/options")])
       .then(([, data]) => setOptions(data))

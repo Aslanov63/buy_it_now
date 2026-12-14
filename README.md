@@ -81,3 +81,9 @@ flowchart LR
     E["Seller's asking price"] --> D
     D --> F["Below market, fair price or above market"]
 ```
+
+## Browser sessions
+
+Serve React and /api on the same origin through HTTPS. The local Vite proxy supports HTTP on localhost and 127.0.0.1. Deploy both parts together. Users must sign in again after the update. The API sets a seven-day HttpOnly, SameSite=Strict cookie scoped to /api. The browser sends it automatically. All writes require the X-Buy-It-Now header set to 1. Keep cross-origin access disabled at the proxy.
+
+Sign-in and registration share a limit of 10 requests per client IP per minute per process. Configure trusted proxy addresses for client IP forwarding. Use a shared limiter for multiple workers. The in-memory limit resets on restart.

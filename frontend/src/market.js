@@ -2,9 +2,7 @@ import { createContext, useContext } from "react";
 export const Market = createContext();
 export const useMarket = () => useContext(Market);
 export async function api(path, method = "GET", body) {
-  const headers = {};
-  if (localStorage.token)
-    headers.Authorization = "Bearer " + localStorage.token;
+  const headers = { "X-Buy-It-Now": "1" };
   if (body && !(body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(body);

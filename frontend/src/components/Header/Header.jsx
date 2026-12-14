@@ -12,9 +12,8 @@ export default function Header() {
     try {
       await api("signout", "POST");
     } catch (e) {
-      alert(e.message);
+      if (e.status !== 401) return alert(e.message);
     }
-    delete localStorage.token;
     setUser(null);
     setSaved([]);
     go("/");

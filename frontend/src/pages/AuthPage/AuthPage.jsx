@@ -15,7 +15,6 @@ export default function Auth() {
         "POST",
         Object.fromEntries(new FormData(e.target)),
       );
-      localStorage.token = u.token;
       setSaved(await api("favorites"));
       setUser(u);
       if (location.pathname === "/auth") go("/mine");
