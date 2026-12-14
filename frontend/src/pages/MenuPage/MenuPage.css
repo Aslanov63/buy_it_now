@@ -119,3 +119,121 @@ h1 span {
     font-size: 9px;
   }
 }
+.hero {
+  background: #fafafa;
+}
+.hero:before {
+  width: 65%;
+  right: -18%;
+  transform: skew(-32deg);
+  box-shadow: none;
+}
+.copy h1 {
+  text-transform: uppercase;
+  font-size: clamp(42px, 5.25vw, 74px);
+  letter-spacing: -0.055em;
+}
+.copy .btn {
+  border-radius: 28px;
+}
+.home-choices {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.home-choices a {
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 16px 3px;
+  border-radius: 12px;
+  background: #f6f6f7;
+  font-size: 14px;
+  border: 1px solid transparent;
+  transition: 0.18s;
+}
+.home-choices a:hover {
+  color: var(--red);
+  background: #fff6f6;
+  border-color: #ffc1c1;
+}
+.home-choices img,
+.home-choices svg {
+  height: 40px;
+  width: 82px;
+  object-fit: contain;
+}
+.home-choices img {
+  filter: grayscale(1);
+}
+.home-choices a:hover img {
+  filter: none;
+}
+.home-latest {
+  background: #131416;
+  padding: 3%;
+  margin-top: 48px;
+  border-radius: 22px;
+}
+.home-latest .heading {
+  margin-top: 0;
+  color: white;
+}
+.home-latest > a,
+.home-latest .heading a {
+  color: white;
+}
+main .heading h2 {
+  font-size: clamp(24px, 2.4vw, 32px);
+  letter-spacing: -1px;
+}
+@media (min-width: 951px) {
+  header {
+    border: 0;
+  }
+  header nav {
+    border-radius: 48px;
+    border: 1px solid #eee;
+    box-shadow: 0 6px 25px #10131809;
+    margin-top: 16px;
+    min-height: 70px;
+    padding: 8px 18px 8px 28px;
+  }
+  header nav .btn {
+    border-radius: 25px;
+  }
+  .hero + .filters {
+    position: relative;
+    background: white;
+    margin: -36px 6% 52px;
+    box-shadow: 0 12px 32px #16171912;
+  }
+  .slider {
+    bottom: 12%;
+  }
+  .hero {
+    padding-bottom: 36px;
+  }
+}
+@media (max-width: 850px) {
+  .home-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .home-choices a {
+    font-size: 12px;
+  }
+  .home-latest {
+    padding: 18px;
+  }
+}
+@media (max-width: 740px) {
+  .hero:before {
+    width: 120%;
+    top: 46%;
+    right: -30%;
+  }
+  .copy h1 {
+    font-size: clamp(36px, 10vw, 54px);
+  }
+}
+.home-latest article { background: white; }

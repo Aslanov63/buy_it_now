@@ -132,7 +132,7 @@ class Marketplace(unittest.TestCase):
     def test_session(self):
         payload = {
             "email": "alex@example.com",
-            "password": "testing-password",
+            "password": "testing-password1",
             "name": "Alex",
         }
         user = dict(
@@ -306,3 +306,20 @@ class Marketplace(unittest.TestCase):
         response = self.client.post("/api/listings", data={"payload": json.dumps(payload)})
         self.assertEqual(response.status_code, 422)
         self.assertIn("selected brand", response.json()["detail"])
+
+    def test_signup_requires_digit_and_length(self):
+        for password in ("abcdefgh", "1234567"):
+            result = self.client.post("/api/signup", json={
+                "name": "Alex", "email": "alex@example.com", "password": password
+            })
+            self.assertEqual(result.status_code, 422)
+
+    def test_listing_limits(self):
+        from app.schemas.listing_schema import ListingInput
+        payload = dict(CAR, city="Riga", phone="12345678", description="Test",
+                       listing_price_eur=10000)
+        for key, value in [("city", "123"), ("phone", "1-------"),
+                           ("listing_price_eur", 0), ("equipment", ["unknown"]),
+                           ("number_of_gears", 11), ("mileage", -1)]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                ListingInput.model_validate({**payload, key: value})

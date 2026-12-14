@@ -1,0 +1,37 @@
+.asking-price {
+  border: 1px solid #e6e6e6;
+  padding: 22px;
+  margin-top: 14px;
+  border-radius: 16px;
+  display: grid;
+  gap: 18px;
+  background: #fafafa;
+  scroll-margin-top: 28vh;
+}
+.asking-price h3 {
+  margin: 0;
+}
+.asking-price div {
+  background: #17181b;
+  color: white;
+  padding: 18px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.asking-price strong {
+  display: block;
+  font-size: 26px;
+  margin: 6px 0;
+}
+.asking-price p {
+  margin: 0;
+  font-weight: bold;
+}
+.asking-price input {
+  font-size: 20px;
+  width: 100%;
+}
+.editor > button {
+  width: 100%;
+  background: #17181b;
+}

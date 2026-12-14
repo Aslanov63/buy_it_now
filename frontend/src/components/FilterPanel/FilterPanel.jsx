@@ -19,7 +19,7 @@ export default function Filter({ home }) {
       }}
     >
       {Object.entries({
-        brand_name: "Make",
+        brand_name: "Brand",
         model_name: "Model",
         city: "City",
       }).map(([field, label]) => (

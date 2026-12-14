@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import { useMarket } from "../../market";
 import "./MenuPage.css";
 import { ArrowUpRight, ArrowRight, ArrowLeft } from "lucide-react";
+import { bodies, logo } from "../CarsCatalogPage/catalog";
+import BodyArt from "../../components/BodyArt/BodyArt";
 import Filter from "../../components/FilterPanel/FilterPanel";
 import Card from "../../components/CarCard/CarCard";
 export default function Menu() {
-  const { cars } = useMarket(),
+  const { cars, options } = useMarket(),
     [slide, set] = useState(0);
   const slides = [
     ["/hero.png", "BMW M2"],
@@ -26,7 +28,7 @@ export default function Menu() {
           <h1>
             Find your
             <br />
-            next car<span>.</span>
+            <span>next</span> car.
           </h1>
           <Link className="btn" to="/cars">
             Browse cars <ArrowUpRight size={20} />
@@ -53,17 +55,65 @@ export default function Menu() {
       </section>
       <Filter home />
       <div className="heading">
-        <h2>Latest listings</h2>
-        <Link to="/cars">
+        <h2>Browse by brand</h2>
+        <Link to="/cars?tab=brand">
           View all <ArrowRight size={18} />
         </Link>
       </div>
-      <div className="grid">
-        {cars.slice(0, 6).map((c) => (
-          <Card key={c.listing_id} car={c} />
+      <div className="home-choices">
+        {[
+          "Toyota",
+          "Ford",
+          "BMW",
+          "Volkswagen",
+          "Honda",
+          "Nissan",
+          "Mercedes-Benz",
+          "Audi",
+          "Hyundai",
+          "Kia",
+          "Volvo",
+          "Skoda",
+        ].map((brand) => (
+          <Link
+            key={brand}
+            to={"/cars?tab=brand&brand_name=" + encodeURIComponent(brand)}
+          >
+            <img alt="" src={logo(brand, options.vehicles)} />
+            {brand}
+          </Link>
         ))}
       </div>
-      {!cars.length && <Link to="/create">Publish the first listing</Link>}
+      <div className="heading">
+        <h2>Browse by body type</h2>
+        <Link to="/cars?tab=body">
+          View all <ArrowRight size={18} />
+        </Link>
+      </div>
+      <div className="home-choices">
+        {Object.entries(bodies)
+          .slice(0, 6)
+          .map(([type, label]) => (
+            <Link key={type} to={"/cars?tab=body&base_type=" + type}>
+              <BodyArt type={type} />
+              {label}
+            </Link>
+          ))}
+      </div>
+      <section className="home-latest">
+        <div className="heading">
+          <h2>Latest listings</h2>
+          <Link to="/cars">
+            View all <ArrowRight size={18} />
+          </Link>
+        </div>
+        <div className="grid">
+          {cars.slice(0, 6).map((c) => (
+            <Card key={c.listing_id} car={c} />
+          ))}
+        </div>
+        {!cars.length && <Link to="/create">Publish the first listing</Link>}
+      </section>
     </main>
   );
 }

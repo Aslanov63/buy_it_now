@@ -45,7 +45,17 @@ export default function Auth() {
         </label>
         <label>
           Password
-          <input name="password" type="password" minLength={8} required />
+          <input
+            name="password"
+            type="password"
+            minLength={8}
+            maxLength={128}
+            pattern={signUp ? ".*[0-9].*" : undefined}
+            required
+          />
+          {signUp && (
+            <small>Use at least 8 characters, including a digit.</small>
+          )}
         </label>
         {error && <span role="alert">{error}</span>}
         <button>{signUp ? "Sign up" : "Sign in"}</button>

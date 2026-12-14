@@ -8,6 +8,7 @@ import {
   zoneFor,
   zones,
 } from "../../components/VehicleDiagram/zones";
+import PricePanel from "../../components/PricePanel/PricePanel";
 import SearchField from "../../components/SearchField/SearchField";
 import Auth from "../AuthPage/AuthPage";
 const labels = {
@@ -83,6 +84,8 @@ export default function Create() {
     target?.scrollIntoView({ block: "center" });
   }
   const [pickedBrand, pickBrand] = useState(null);
+  const [review, setReview] = useState(null);
+  const [price, setPrice] = useState(null);
   if (!user) return <Auth />;
   if (id && !old) return <main>{error || "Loading…"}</main>;
   const brand = pickedBrand ?? old?.brand_name ?? "";
@@ -95,16 +98,32 @@ export default function Create() {
     models.push(old.model_name);
   async function submit(e) {
     e.preventDefault();
-    wait(true);
-    const form = new FormData(e.target),
-      body = new FormData();
-    body.append(
-      "payload",
-      JSON.stringify({
-        ...Object.fromEntries(form),
-        equipment: form.getAll("equipment"),
-      }),
+    if (busy) return;
+    const form = new FormData(e.target);
+    const payload = {
+      ...Object.fromEntries(form),
+      equipment: form.getAll("equipment"),
+    };
+    if (!id && !files.length) return fail("Add at least one photo.");
+    if (
+      !/^\+?[0-9][0-9 -]{6,19}$/.test(payload.phone) ||
+      !/^[0-9]{7,15}$/.test(payload.phone.replace(/[^0-9]/g, ""))
+    )
+      return fail("Use 7–15 digits for the phone number.");
+    if (![payload.city, payload.base_color].every((v) => /\p{L}/u.test(v)))
+      return fail("City and color must contain a letter.");
+    if (!payload.description.trim()) return fail("Add a description.");
+    fail("");
+    const car = Object.fromEntries(
+      Object.keys(options.fields).map((k) => [k, payload[k]]),
     );
+    if (!review || JSON.stringify(car) !== JSON.stringify(review)) {
+      setReview(car);
+      return;
+    }
+    wait(true);
+    const body = new FormData();
+    body.append("payload", JSON.stringify(payload));
     files.forEach((f) => body.append("photos", f));
     try {
       const key = await api(
@@ -130,6 +149,8 @@ export default function Create() {
           onFocus={(e) => activate(zoneFor(fieldKey(e.target)))}
           onBlur={() => activate(null)}
           onChange={(e) => {
+            if (e.target.name === "listing_price_eur") return;
+            setReview(null);
             activate(zoneFor(fieldKey(e.target)));
             sync();
           }}
@@ -139,9 +160,9 @@ export default function Create() {
             {Object.entries({
               base_type: options.fields.base_type,
               ...options.fields,
-              listing_price_eur: { type: "number", minimum: 0.01 },
-              city: {},
-              phone: {},
+
+              city: { maxLength: 100 },
+              phone: { maxLength: 20 },
             })
               .filter(([k]) => k !== "equipment")
               .map(([k, v]) =>
@@ -263,9 +284,23 @@ export default function Create() {
             ))}
           </div>
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy}>
-            {busy ? "Saving…" : id ? "Save changes" : "Publish listing"}
+          <button
+            disabled={busy}
+            type={review ? "button" : "submit"}
+            aria-expanded={!!review}
+            onClick={review ? () => setReview(null) : undefined}
+          >
+            {review ? "Back to details" : id ? "Review price" : "List it"}
           </button>
+          {review && (
+            <PricePanel
+              car={review}
+              price={price ?? old?.listing_price_eur ?? ""}
+              setPrice={setPrice}
+              editing={!!id}
+              busy={busy}
+            />
+          )}
         </form>
         <VehicleDiagram
           pulse={pulse}
