@@ -30,3 +30,51 @@
 .previews > div:first-child img {
   outline: 2px solid var(--red);
 }
+.listing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.editor .fields,
+.editor .checks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.editor .fields label:first-child {
+  grid-column: 1/-1;
+}
+.editor select {
+  text-transform: capitalize;
+}
+.editor .fields label:focus-within,
+.editor .checks label:focus-within {
+  color: #bc1720;
+}
+.editor .checks label {
+  font-size: 14px;
+}
+.editor input,
+.editor select,
+.editor textarea {
+  scroll-margin-top: 30px;
+}
+@media (max-width: 900px), (max-height: 590px) {
+  .listing-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .editor input,
+  .editor select,
+  .editor textarea {
+    scroll-margin-top: calc(26vh + 96px);
+  }
+}
+@media (max-width: 520px) {
+  .editor .fields {
+    grid-template-columns: 100%;
+  }
+  .editor .checks {
+    gap: 12px 6px;
+  }
+}

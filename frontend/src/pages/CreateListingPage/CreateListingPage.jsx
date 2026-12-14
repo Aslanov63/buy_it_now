@@ -2,6 +2,12 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, useMarket } from "../../market";
 import "./CreateListingPage.css";
+import VehicleDiagram from "../../components/VehicleDiagram/VehicleDiagram";
+import {
+  fieldKey,
+  zoneFor,
+  zones,
+} from "../../components/VehicleDiagram/zones";
 import Auth from "../AuthPage/AuthPage";
 const labels = {
   brand_name: "Make",
@@ -39,6 +45,42 @@ export default function Create() {
     display(urls);
     return () => urls.forEach((u) => URL.revokeObjectURL(u));
   }, [files]);
+  const editor = React.useRef(null);
+  const [active, setActive] = useState(null);
+  const [pulse, replay] = React.useReducer((n) => n + 1, 0);
+  function activate(zone) {
+    setActive(zone);
+    replay();
+  }
+  const [diagram, update] = useState({ type: "", filled: [] });
+  function sync() {
+    const form = editor.current;
+    if (!form) return;
+    const filled = Array.from(form.elements)
+      .filter(
+        (el) =>
+          el.name &&
+          el.validity.valid &&
+          (el.type === "checkbox" ? el.checked : el.value.trim()),
+      )
+      .map(fieldKey);
+    update({
+      type: form.elements.base_type.value,
+      drive: form.elements.drivetrain.value,
+      filled,
+    });
+  }
+  useEffect(sync, [old, user]);
+  function jump(zone) {
+    const keys = zones[zone][1].split(" ");
+    const inputs = Array.from(editor.current.elements);
+    const fields = keys
+      .map((key) => inputs.find((el) => fieldKey(el) === key))
+      .filter(Boolean);
+    const target = fields.find((el) => !el.validity.valid) || fields[0];
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+  }
   if (!user) return <Auth />;
   if (id && !old) return <main>{error || "Loading…"}</main>;
   async function submit(e) {
@@ -70,116 +112,138 @@ export default function Create() {
   return (
     <main>
       <h2>{id ? "Edit listing" : "Sell a car"}</h2>
-      <form onSubmit={submit} className="editor panel">
-        <h3>Vehicle details</h3>
-        <div className="fields">
-          {Object.entries({
-            ...options.fields,
-            listing_price_eur: { type: "number", minimum: 0.01 },
-            city: {},
-            phone: {},
-          })
-            .filter(([k]) => k !== "equipment")
-            .map(([k, v]) => (
+      <div className="listing-layout">
+        <form
+          ref={editor}
+          onSubmit={submit}
+          className="editor panel"
+          onFocus={(e) => activate(zoneFor(fieldKey(e.target)))}
+          onBlur={() => activate(null)}
+          onChange={(e) => {
+            activate(zoneFor(fieldKey(e.target)));
+            sync();
+          }}
+        >
+          <h3>Vehicle details</h3>
+          <div className="fields">
+            {Object.entries({
+              base_type: options.fields.base_type,
+              ...options.fields,
+              listing_price_eur: { type: "number", minimum: 0.01 },
+              city: {},
+              phone: {},
+            })
+              .filter(([k]) => k !== "equipment")
+              .map(([k, v]) => (
+                <label key={k}>
+                  {labels[k] || v.title}
+                  {v.enum ? (
+                    <select name={k} required defaultValue={old?.[k] || ""}>
+                      <option value="">Choose…</option>
+                      {v.enum.map((o) => (
+                        <option key={o} value={o}>
+                          {o.replaceAll("_", " ")}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      name={k}
+                      required
+                      defaultValue={old?.[k]}
+                      type={
+                        ["number", "integer"].includes(v.type)
+                          ? "number"
+                          : "text"
+                      }
+                      min={v.minimum}
+                      max={v.maximum}
+                      maxLength={v.maxLength}
+                      step={v.type === "number" ? "0.01" : undefined}
+                      placeholder={k === "phone" ? "+371 00000000" : ""}
+                    />
+                  )}
+                </label>
+              ))}
+          </div>
+          <h3>Equipment</h3>
+          <div className="checks">
+            {options.features.map((k) => (
               <label key={k}>
-                {labels[k] || v.title}
-                {v.enum ? (
-                  <select name={k} required defaultValue={old?.[k] || ""}>
-                    <option value="">Choose…</option>
-                    {v.enum.map((o) => (
-                      <option key={o} value={o}>
-                        {o.replaceAll("_", " ")}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    name={k}
-                    required
-                    defaultValue={old?.[k]}
-                    type={
-                      ["number", "integer"].includes(v.type) ? "number" : "text"
-                    }
-                    min={v.minimum}
-                    max={v.maximum}
-                    maxLength={v.maxLength}
-                    step={v.type === "number" ? "0.01" : undefined}
-                    placeholder={k === "phone" ? "+371 00000000" : ""}
-                  />
-                )}
+                <input
+                  type="checkbox"
+                  name="equipment"
+                  value={k}
+                  defaultChecked={old?.equipment.includes(k)}
+                />
+                {k.replaceAll("_", " ")}
               </label>
             ))}
-        </div>
-        <h3>Equipment</h3>
-        <div className="checks">
-          {options.features.map((k) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                name="equipment"
-                value={k}
-                defaultChecked={old?.equipment.includes(k)}
-              />
-              {k.replaceAll("_", " ")}
-            </label>
-          ))}
-        </div>
-        <h3>Description</h3>
-        <textarea
-          required
-          name="description"
-          rows={5}
-          maxLength={2000}
-          defaultValue={old?.description}
-        />
-        <h3>Photos</h3>
-        <p>
-          1–15 images, up to 10 MB each. Select a preview to make it the cover.
-          {id && " New photos replace all previous photos."}
-        </p>
-        <input
-          aria-label="Photos"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={(e) => {
-            const a = [...files, ...e.target.files];
-            e.target.value = "";
-            if (a.length > 15 || a.some((f) => f.size > 10485760))
-              return fail("Too many photos or file too large");
-            fail("");
-            select(a);
-          }}
-        />
-        <div className="previews">
-          {(preview.length ? preview : old?.images || []).map((src, i) => (
-            <div key={src}>
-              <button
-                type="button"
-                disabled={!files.length}
-                onClick={() =>
-                  select([files[i], ...files.filter((_, j) => j !== i)])
-                }
-              >
-                <img src={src} alt={i ? "Photo" : "Cover"} />
-              </button>
-              {files.length > 0 && (
+          </div>
+          <h3>Description</h3>
+          <textarea
+            required
+            name="description"
+            rows={5}
+            maxLength={2000}
+            defaultValue={old?.description}
+          />
+          <h3>Photos</h3>
+          <p>
+            1–15 images, up to 10 MB each. Select a preview to make it the
+            cover.
+            {id && " New photos replace all previous photos."}
+          </p>
+          <input
+            aria-label="Photos"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            onChange={(e) => {
+              const a = [...files, ...e.target.files];
+              e.target.value = "";
+              if (a.length > 15 || a.some((f) => f.size > 10485760))
+                return fail("Too many photos or file too large");
+              fail("");
+              select(a);
+            }}
+          />
+          <div className="previews">
+            {(preview.length ? preview : old?.images || []).map((src, i) => (
+              <div key={src}>
                 <button
                   type="button"
-                  className="plain"
-                  onClick={() => select(files.filter((_, j) => j !== i))}
+                  disabled={!files.length}
+                  onClick={() =>
+                    select([files[i], ...files.filter((_, j) => j !== i)])
+                  }
                 >
-                  Remove
+                  <img src={src} alt={i ? "Photo" : "Cover"} />
                 </button>
-              )}
-            </div>
-          ))}
-        </div>
-        {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>
-          {busy ? "Saving…" : id ? "Save changes" : "Publish listing"}
-        </button>
-      </form>
+                {files.length > 0 && (
+                  <button
+                    type="button"
+                    className="plain"
+                    onClick={() => select(files.filter((_, j) => j !== i))}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <button disabled={busy}>
+            {busy ? "Saving…" : id ? "Save changes" : "Publish listing"}
+          </button>
+        </form>
+        <VehicleDiagram
+          pulse={pulse}
+          {...diagram}
+          active={active}
+          jump={jump}
+        />
+      </div>
     </main>
   );
 }

@@ -1,0 +1,156 @@
+.vehicle-map {
+  position: sticky;
+  top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  padding: 22px;
+  z-index: 2;
+  align-self: start;
+}
+.map-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-transform: capitalize;
+  gap: 6px;
+}
+.map-title strong {
+  font-size: 21px;
+  letter-spacing: -0.7px;
+}
+.map-title span {
+  font-size: 13px;
+  font-weight: bold;
+  color: #bc1720;
+}
+.vehicle-art {
+  background: url("./vehicles.webp") no-repeat;
+  background-size: 300% 300%;
+  aspect-ratio: 1.5;
+  margin: auto;
+  max-width: min(100%, 65vh);
+}
+.vehicle-art.sample {
+  opacity: 0.42;
+}
+.vehicle-map .marked {
+  color: #007968;
+}
+.vehicle-map [data-active="true"] {
+  color: #e42630;
+}
+.map-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.map-links button {
+  min-height: 36px;
+  font-size: 13px;
+  border-radius: 8px;
+  color: #434650;
+  background: #f5f6f7;
+  padding: 4px 8px;
+  justify-content: start;
+}
+.map-links span {
+  font: 12px monospace;
+  opacity: 0.8;
+}
+.map-links button.marked {
+  background: #e5f7f3;
+}
+.map-links button[data-active="true"] {
+  background: #ffedef;
+  box-shadow: inset 0 0 0 1px #ffadb0;
+}
+@media (max-width: 900px), (max-height: 590px) {
+  .vehicle-map {
+    grid-row: 1;
+    top: 0;
+    padding: 10px 14px;
+    box-shadow: 0 6px 15px #10131809;
+  }
+  .vehicle-art {
+    max-width: min(100%, 39vh);
+  }
+  .map-links {
+    display: flex;
+    overflow: auto;
+    margin-top: 0;
+  }
+  .map-links button {
+    flex: none;
+  }
+  .map-title strong {
+    font-size: 16px;
+  }
+}
+.vehicle-art {
+  position: relative;
+}
+.part-target,
+.part-flash i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.vehicle-art .part-target {
+  border: 0;
+  background: transparent;
+  width: 10%;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+}
+.part-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: part-show 1.65s both;
+}
+.part-photo {
+  width: 24%;
+  aspect-ratio: 0.79;
+  background: url("./parts.webp") left center/192% auto no-repeat;
+  filter: drop-shadow(0 0 2px white) drop-shadow(0 0 9px #ed2634aa);
+}
+.part-photo.engine {
+  background-position: right center;
+  background-size: 210% auto;
+  width: 28%;
+}
+.wheel-glow {
+  width: 11%;
+  aspect-ratio: 0.63;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px 3px #fc3440,
+    inset 0 0 12px 4px #fc3440;
+  background: #f32c3640;
+}
+.wheel-glow.back {
+  width: 8%;
+}
+.part-glow {
+  width: 17%;
+  aspect-ratio: 1.55;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #ff4438b0, transparent 70%);
+}
+@keyframes part-show {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .part-flash {
+    animation-timing-function: steps(1);
+  }
+}
