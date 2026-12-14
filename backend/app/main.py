@@ -1,7 +1,7 @@
 from fastapi.middleware.gzip import GZipMiddleware
 import httpx
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 from storage3.exceptions import StorageApiError
@@ -10,12 +10,35 @@ from .routers import car_router, listing_router, user_router
 
 app = FastAPI(title="Buy It Now")
 app.add_middleware(GZipMiddleware, minimum_size=1500, compresslevel=4)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+
+@app.middleware("http")
+async def protect_api(request, call_next):
+    # Same-origin frontend via /api. Cross-origin scripts cannot set this
+    # header without a successful CORS preflight.
+    if request.method not in {"GET", "HEAD", "OPTIONS"} and (
+        request.headers.get("x-buy-it-now") != "1"
+        or request.headers.get("sec-fetch-site") == "cross-site"
+    ):
+        result = JSONResponse({"detail": "Invalid request origin"}, 403)
+    else:
+        result = await call_next(request)
+    result.headers["X-Content-Type-Options"] = "nosniff"
+    result.headers["X-Frame-Options"] = "DENY"
+    result.headers["Referrer-Policy"] = "no-referrer"
+    result.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Never echo passwords or request bodies in validation responses.
+    return JSONResponse({"detail": [
+        {"loc": e["loc"], "msg": e["msg"], "type": e["type"]}
+        for e in exc.errors()
+    ]}, 422)
+
+
 for module in (car_router, user_router, listing_router):
     app.include_router(module.router, prefix="/api")
 

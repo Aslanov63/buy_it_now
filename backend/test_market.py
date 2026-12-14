@@ -1,5 +1,6 @@
 """Exercise FastAPI and the Supabase SDK with offline HTTP responses."""
 
+from collections import OrderedDict
 import io
 import json
 import os
@@ -60,8 +61,10 @@ class Marketplace(unittest.TestCase):
                 ML_ACCESS_CODE="",
             )
         )
-        self.client = self.enterContext(TestClient(app))
-        self.client.headers["Authorization"] = "Bearer test"
+        self.client = self.enterContext(TestClient(app, base_url="https://testserver"))
+        self.client.headers["X-Buy-It-Now"] = "1"
+        self.client.cookies.set("bin_session", "test", domain="testserver.local", path="/api")
+        self.enterContext(patch("app.security._attempts", OrderedDict()))
         self.steps = []
         self.enterContext(
             patch.object(
@@ -129,6 +132,20 @@ class Marketplace(unittest.TestCase):
             self.client.get("/api/cars/options").json()["rates"], {"EUR": 1}
         )
 
+    def test_browser_protection(self):
+        for headers in ({"X-Buy-It-Now": ""}, {"Sec-Fetch-Site": "cross-site"}):
+            result = self.client.post("/api/signout", headers=headers)
+            self.assertEqual(result.status_code, 403)
+            self.assertEqual(result.headers["cache-control"], "no-store")
+        result = self.client.post("/api/signup", json={"password": "xyz77"})
+        self.assertEqual(result.status_code, 422)
+        self.assertNotIn("xyz77", result.text)
+
+    def test_rate_limit(self):
+        for _ in range(10):
+            self.assertEqual(self.client.post("/api/signin", json={}).status_code, 422)
+        self.assertEqual(self.client.post("/api/signin", json={}).status_code, 429)
+
     def test_session(self):
         payload = {
             "email": "alex@example.com",
@@ -144,18 +161,26 @@ class Marketplace(unittest.TestCase):
         self.step("users", [])
         self.step("users", [user], "POST")
         self.step("user_sessions", [{}], "POST")
-        self.assertIn("token", self.client.post("/api/signup", json=payload).json())
+        response = self.client.post("/api/signup", json=payload)
+        response.raise_for_status()
+        self.assertNotIn("token", response.json())
+        for flag in ("HttpOnly", "Secure", "SameSite=strict", "Path=/api"):
+            self.assertIn(flag, response.headers["set-cookie"])
         self.step("users", [user])
         self.assertEqual(self.client.post("/api/signup", json=payload).status_code, 409)
         self.step("users", [user])
         self.step("user_sessions", [{}], "POST")
-        self.assertIn("token", self.client.post("/api/signin", json=payload).json())
+        response = self.client.post("/api/signin", json=payload)
+        response.raise_for_status()
+        self.assertNotIn("token", response.json())
+        for flag in ("HttpOnly", "Secure", "SameSite=strict", "Path=/api"):
+            self.assertIn(flag, response.headers["set-cookie"])
         self.step("user_sessions", [SESSION])
         self.assertEqual(self.client.get("/api/me").json()["id"], 4)
         self.step("user_sessions", [SESSION])
         self.step("user_sessions", [], "DELETE")
         self.client.post("/api/signout").raise_for_status()
-        self.step("user_sessions", [])
+        self.assertNotIn("bin_session", self.client.cookies)
         self.assertEqual(self.client.get("/api/me").status_code, 401)
 
     def test_permissions(self):
