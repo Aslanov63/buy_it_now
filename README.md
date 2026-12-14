@@ -50,6 +50,8 @@ Run `python check_catalog.py` from `backend` with the virtual environment active
 
 ## Database diagram
 
+The backend calls `https://latviacarpricepredictor.onrender.com/predict`. Set `ML_ACCESS_CODE` in `backend/.env` or the backend host's environment to match the predictor's `API_SECRET`, then restart the backend. Remove any old localhost override in `PREDICT_URL` or `ML_URL`. Never put the code in the React app. Without it, listings still work but new estimates are unavailable. The first estimate can take up to 90 seconds while Render wakes up.
+
 ```mermaid
 erDiagram
     users ||--o{ user_sessions : opens
