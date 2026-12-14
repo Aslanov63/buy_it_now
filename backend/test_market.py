@@ -284,7 +284,14 @@ class Marketplace(unittest.TestCase):
                 ],
                 12345,
             )
-            self.assertEqual(post.call_args.kwargs["json"]["body_type"], "universal")
+            payload = post.call_args.kwargs["json"]
+            self.assertEqual(payload["body_type"], "universal")
+            self.assertEqual(payload["brand"], "BMW")
+            self.assertEqual(payload["access_code"], "test")
+            self.assertNotIn("base_color", payload)
+            self.step("user_sessions", [SESSION])
+            self.client.post("/api/cars/predict-price", json=dict(CAR, fuel_type="petrol"))
+            self.assertEqual(post.call_args.kwargs["json"]["fuel"], "gasoline")
 
     def test_imported_valuation(self):
         self.step("listings", [ROW])
