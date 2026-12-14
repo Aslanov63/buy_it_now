@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from ..database import db, first
-from ..models.car_model import features
+from ..models.car_model import features, vehicles
 from ..schemas.car_schema import CarInput
 from ..services.prediction_service import predict
 from ..services.user_service import current
@@ -23,6 +23,7 @@ def options(s=Depends(db)):
         )
     return dict(
         features=features,
+        vehicles=vehicles,
         rates=rates,
         fields=CarInput.model_json_schema()["properties"],
     )

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 
 from ..database import first, pages
+from ..models.car_model import vehicles
 from ..models.listing_model import OWNER_FIELDS, PUBLIC_FIELDS
 from .car_service import create_car, discard_car, serialize_car
 from .image_service import link, remove, store
@@ -92,6 +93,13 @@ def paths(images):
 
 def create_listing(s, uid, data, files, id=None):
     old = get_listing(s, id, uid) if id is not None else None
+    if data.model_name not in vehicles.get(data.brand_name, ()):
+        # Allow an unchanged legacy pair only on its own listing.
+        previous_car = old and first(
+            s.table("cars").select("brand_name,model_name").eq("car_id", old["car_id"])
+        )
+        if previous_car != {"brand_name": data.brand_name, "model_name": data.model_name}:
+            raise HTTPException(422, "Choose a model from the selected brand.")
     if len(files) > 15 or (not old and not files):
         raise HTTPException(422, "Choose 1–15 photos")
     price = predict(data)

@@ -67,7 +67,9 @@ export default function ListingFilters({ q, update, count, tab }) {
         }
       </Link>
       <h2 className="selectedMake">
-        {brand && logo(brand) && <img alt="" src={logo(brand)} />}
+        {brand && logo(brand, options.vehicles) && (
+          <img alt="" src={logo(brand, options.vehicles)} />
+        )}
         {brand || bodies[q.base_type] || "Browse cars"}
       </h2>
       <form
@@ -83,7 +85,7 @@ export default function ListingFilters({ q, update, count, tab }) {
           {brand && (
             <ModelPicker
               counts={counts}
-              models={modelsFor(brand, cars).sort(
+              models={modelsFor(brand, cars, options.vehicles).sort(
                 (a, b) => Number(counts.has(b)) - Number(counts.has(a)),
               )}
               selected={q.model_name}

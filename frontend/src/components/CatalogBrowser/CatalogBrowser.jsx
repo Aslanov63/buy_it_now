@@ -28,7 +28,7 @@ const budgets = [
 export default function CatalogBrowser({ tab, onChoose }) {
   const { cars, options, currency } = useMarket();
   const [term, set] = useState("");
-  const brands = makes(cars).filter((b) =>
+  const brands = makes(cars, options.vehicles).filter((b) =>
     b.toLowerCase().includes(term.trim().toLowerCase()),
   );
   const money = (n) =>
@@ -90,7 +90,11 @@ export default function CatalogBrowser({ tab, onChoose }) {
                 b,
                 { brand_name: b },
                 b,
-                logo(b) ? <img src={logo(b)} alt="" /> : <CarFront size={42} />,
+                logo(b, options.vehicles) ? (
+                  <img src={logo(b, options.vehicles)} alt="" />
+                ) : (
+                  <CarFront size={42} />
+                ),
               ),
             )}
           </div>

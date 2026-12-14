@@ -298,3 +298,11 @@ class Marketplace(unittest.TestCase):
         with patch("app.services.listing_service.predict") as model:
             self.assertEqual(self.client.post("/api/cars/2/valuation").json()["predicted_price_eur"], 9000)
             model.assert_not_called()
+
+    def test_listing_rejects_mismatched_brand(self):
+        self.step("user_sessions", [SESSION])
+        payload = dict(CAR, model_name="Corolla", listing_price_eur=10000,
+                       city="Riga", phone="12345678", description="Test")
+        response = self.client.post("/api/listings", data={"payload": json.dumps(payload)})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("selected brand", response.json()["detail"])

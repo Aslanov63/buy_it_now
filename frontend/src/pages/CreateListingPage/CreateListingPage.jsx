@@ -8,9 +8,10 @@ import {
   zoneFor,
   zones,
 } from "../../components/VehicleDiagram/zones";
+import SearchField from "../../components/SearchField/SearchField";
 import Auth from "../AuthPage/AuthPage";
 const labels = {
-  brand_name: "Make",
+  brand_name: "Brand",
   model_name: "Model",
   base_type: "Body type",
   production_year: "Year",
@@ -81,8 +82,17 @@ export default function Create() {
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center" });
   }
+  const [pickedBrand, pickBrand] = useState(null);
   if (!user) return <Auth />;
   if (id && !old) return <main>{error || "Loading…"}</main>;
+  const brand = pickedBrand ?? old?.brand_name ?? "";
+  const brands = Object.keys(options.vehicles);
+  if (old && !brands.includes(old.brand_name)) brands.push(old.brand_name);
+  const models = [
+    ...(Object.hasOwn(options.vehicles, brand) ? options.vehicles[brand] : []),
+  ];
+  if (old && old.brand_name === brand && !models.includes(old.model_name))
+    models.push(old.model_name);
   async function submit(e) {
     e.preventDefault();
     wait(true);
@@ -134,37 +144,57 @@ export default function Create() {
               phone: {},
             })
               .filter(([k]) => k !== "equipment")
-              .map(([k, v]) => (
-                <label key={k}>
-                  {labels[k] || v.title}
-                  {v.enum ? (
-                    <select name={k} required defaultValue={old?.[k] || ""}>
-                      <option value="">Choose…</option>
-                      {v.enum.map((o) => (
-                        <option key={o} value={o}>
-                          {o.replaceAll("_", " ")}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      name={k}
-                      required
-                      defaultValue={old?.[k]}
-                      type={
-                        ["number", "integer"].includes(v.type)
-                          ? "number"
-                          : "text"
-                      }
-                      min={v.minimum}
-                      max={v.maximum}
-                      maxLength={v.maxLength}
-                      step={v.type === "number" ? "0.01" : undefined}
-                      placeholder={k === "phone" ? "+371 00000000" : ""}
-                    />
-                  )}
-                </label>
-              ))}
+              .map(([k, v]) =>
+                k === "brand_name" ? (
+                  <SearchField
+                    key={k}
+                    name={k}
+                    label={labels[k]}
+                    items={brands}
+                    initial={old?.brand_name}
+                    onPick={pickBrand}
+                  />
+                ) : k === "model_name" ? (
+                  <SearchField
+                    key={k + brand}
+                    name={k}
+                    label={labels[k]}
+                    items={models}
+                    disabled={!brand}
+                    initial={pickedBrand === null ? old?.model_name : ""}
+                  />
+                ) : (
+                  <label key={k}>
+                    {labels[k] || v.title}
+                    {v.enum ? (
+                      <select name={k} required defaultValue={old?.[k] || ""}>
+                        <option value="">Choose…</option>
+                        {v.enum.map((o) => (
+                          <option key={o} value={o}>
+                            {o.replaceAll("_", " ")}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        name={k}
+                        required
+                        defaultValue={old?.[k]}
+                        type={
+                          ["number", "integer"].includes(v.type)
+                            ? "number"
+                            : "text"
+                        }
+                        min={v.minimum}
+                        max={v.maximum}
+                        maxLength={v.maxLength}
+                        step={v.type === "number" ? "0.01" : undefined}
+                        placeholder={k === "phone" ? "+371 00000000" : ""}
+                      />
+                    )}
+                  </label>
+                ),
+              )}
           </div>
           <h3>Equipment</h3>
           <div className="checks">

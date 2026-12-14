@@ -1,5 +1,3 @@
-import models from "./models.json";
-
 export const bodies = {
   sedan: "Sedan",
   suv: "SUV",
@@ -15,14 +13,14 @@ export const unique = (items) =>
   [...new Set(items.filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, "en", { numeric: true }),
   );
-export const makes = (cars) =>
+export const makes = (cars, models) =>
   unique([...Object.keys(models), ...cars.map((c) => c.brand_name)]);
-export const modelsFor = (brand, cars) =>
+export const modelsFor = (brand, cars, models) =>
   unique([
     ...(Object.hasOwn(models, brand) ? models[brand] : []),
     ...cars.filter((c) => c.brand_name === brand).map((c) => c.model_name),
   ]);
-export const logo = (brand) =>
+export const logo = (brand, models) =>
   Object.hasOwn(models, brand)
     ? "/brands/" +
       (brand === "VAZ" ? "lada" : brand.toLowerCase().replaceAll(" ", "-")) +
