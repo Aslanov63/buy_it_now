@@ -1,6 +1,6 @@
 import requests
 
-# Ссылка на твой локальный сервер + название эндпоинта
+# Local prediction endpoint.
 url = "http://127.0.0.1:8000/predict"
 
 data = {
@@ -31,7 +31,7 @@ data = {
     "access_code": "AlishkaAI123!"
 }
 
-# Отправляем POST-запрос на локальный порт
+# Send the vehicle data to the local server via POST.
 response = requests.post(url, json=data)
 
 print("Статус ответа:", response.status_code)
